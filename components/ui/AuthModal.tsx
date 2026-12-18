@@ -2,20 +2,20 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Eye, EyeOff } from "lucide-react";
+import { CheckCircle2, Eye, EyeOff, Loader2 } from "lucide-react";
 import { DOMAINS } from "@/data/chapter";
 import { BRANCH_OPTIONS, YEAR_OPTIONS } from "@/lib/validation";
 import type { AuthenticatedUser } from "@/types/admin";
-
-type AuthTab = "join" | "login" | "admin";
+import type { AuthModalTab } from "@/types/chapter";
 
 interface AuthModalProps {
-  initialTab?: AuthTab;
+  initialTab?: AuthModalTab;
+  initialNotice?: string;
   eventName?: string;
   onClose: () => void;
 }
 
-const MODAL_TABS: readonly (readonly [AuthTab, string])[] = [
+const MODAL_TABS: readonly (readonly [AuthModalTab, string])[] = [
   ["join", "Join"],
   ["login", "Member login"],
   ["admin", "Admin"],
@@ -23,23 +23,28 @@ const MODAL_TABS: readonly (readonly [AuthTab, string])[] = [
 
 export default function AuthModal({
   initialTab = "join",
+  initialNotice = "",
   eventName = "",
   onClose,
 }: AuthModalProps)
  {
     const router = useRouter();
-    const [tab, setTab] = useState<AuthTab>(initialTab);
+    const [tab, setTab] = useState<AuthModalTab>(initialTab);
     const [msg, setMsg] = useState("");
     const [err, setErr] = useState("");
+    const [notice, setNotice] = useState(initialNotice);
     const [submitting, setSubmitting] = useState(false);
+    const [redirecting, setRedirecting] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
     const [sessionUser, setSessionUser] = useState<AuthenticatedUser | null>(null);
+
+    const isBusyAdminAuth = (submitting && tab === "admin") || redirecting;
 
     useEffect(() =>
      {
         function onKey(event: KeyboardEvent)
          {
-            if (event.key === "Escape")
+            if (event.key === "Escape" && !isBusyAdminAuth)
              {
                 onClose();
              }
@@ -53,7 +58,7 @@ export default function AuthModal({
             window.removeEventListener("keydown", onKey);
             document.body.style.overflow = "";
          };
-     }, [onClose]);
+     }, [isBusyAdminAuth, onClose]);
 
     useEffect(() =>
      {
@@ -78,11 +83,17 @@ export default function AuthModal({
          };
      }, []);
 
-    function switchTab(next: AuthTab)
+    function switchTab(next: AuthModalTab)
      {
+        if (isBusyAdminAuth)
+         {
+            return;
+         }
+
         setTab(next);
         setMsg("");
         setErr("");
+        setNotice("");
         setShowPassword(false);
      }
 
@@ -196,13 +207,14 @@ export default function AuthModal({
     async function handleAdminLogin(event: FormEvent<HTMLFormElement>)
      {
         event.preventDefault();
-        if (submitting)
+        if (submitting || redirecting)
          {
             return;
          }
 
         setErr("");
         setMsg("");
+        setNotice("");
         setSubmitting(true);
 
         const formData = new FormData(event.currentTarget);
@@ -211,6 +223,7 @@ export default function AuthModal({
             password: String(formData.get("password") || ""),
         };
 
+        let succeeded = false;
         try
          {
             const response = await fetch("/api/auth/admin-login", {
@@ -230,9 +243,16 @@ export default function AuthModal({
                 return;
              }
 
-            onClose();
-            router.push("/admin");
-            router.refresh();
+            succeeded = true;
+            setRedirecting(true);
+            setSubmitting(false);
+            setMsg("Login successful! Redirecting to Admin Dashboard...");
+
+            window.setTimeout(() =>
+             {
+                router.replace("/admin");
+                router.refresh();
+             }, 450);
          }
         catch
          {
@@ -240,7 +260,10 @@ export default function AuthModal({
          }
         finally
          {
-            setSubmitting(false);
+            if (!succeeded)
+             {
+                setSubmitting(false);
+             }
          }
      }
 
@@ -291,22 +314,58 @@ export default function AuthModal({
         !msg
     );
 
-    const submitLabel = submitting
-        ? "Verifying…"
-        : tab === "admin"
-            ? "Open dashboard"
-            : "Log in";
+    function renderSubmitContent()
+     {
+        if (tab === "admin")
+         {
+            if (submitting)
+             {
+                return (
+                    <span className="btn-inline-loader">
+                        <Loader2 size={16} strokeWidth={2.2} className="spin" aria-hidden="true" />
+                        <span>Authenticating...</span>
+                    </span>
+                );
+             }
+
+            return "Open dashboard";
+         }
+
+        return submitting ? "Verifying…" : "Log in";
+     }
 
     return (
-        <div className="overlay" onClick={onClose}>
+        <div
+            className="overlay"
+            onClick={() =>
+             {
+                if (!isBusyAdminAuth)
+                 {
+                    onClose();
+                 }
+             }}
+        >
             <div
                 className="modal"
                 data-lenis-prevent
                 role="dialog"
                 aria-modal="true"
+                aria-busy={isBusyAdminAuth}
                 onClick={(event) => event.stopPropagation()}
             >
-                <button type="button" className="mx" onClick={onClose} aria-label="Close">
+                <button
+                    type="button"
+                    className="mx"
+                    onClick={() =>
+                     {
+                        if (!isBusyAdminAuth)
+                         {
+                            onClose();
+                         }
+                     }}
+                    disabled={isBusyAdminAuth}
+                    aria-label="Close"
+                >
                     ×
                 </button>
                 <h3>{heading}</h3>
@@ -316,6 +375,7 @@ export default function AuthModal({
                             key={key}
                             type="button"
                             className={tab === key ? "on" : ""}
+                            disabled={isBusyAdminAuth}
                             onClick={() => switchTab(key)}
                         >
                             {label}
@@ -323,7 +383,18 @@ export default function AuthModal({
                     ))}
                 </div>
 
-                {msg ? (
+                {redirecting ? (
+                    <div className="modal-state modal-success-state" role="status" aria-live="polite">
+                        <div className="modal-success-badge">
+                            <CheckCircle2 size={20} strokeWidth={2.1} aria-hidden="true" />
+                            <span>Authenticated</span>
+                        </div>
+                        <p className="ok">{msg}</p>
+                        <div className="modal-redirect-track" aria-hidden="true">
+                            <span />
+                        </div>
+                    </div>
+                ) : msg ? (
                     <div className="modal-state">
                         <p className="ok">{msg}</p>
                         {sessionUser ? (
@@ -428,10 +499,16 @@ export default function AuthModal({
                     </form>
                 ) : (
                     <form onSubmit={tab === "login" ? handleMemberLogin : handleAdminLogin}>
+                        {tab === "admin" && notice ? (
+                            <div className="modal-notice" role="status" aria-live="polite">
+                                {notice}
+                            </div>
+                        ) : null}
                         <input
                             name="email"
                             type="email"
                             placeholder={tab === "admin" ? "Admin email" : "College email"}
+                            disabled={isBusyAdminAuth}
                             required
                         />
                         <div className="pw-field">
@@ -439,11 +516,13 @@ export default function AuthModal({
                                 name="password"
                                 type={showPassword ? "text" : "password"}
                                 placeholder="Password"
+                                disabled={isBusyAdminAuth}
                                 required
                             />
                             <button
                                 type="button"
                                 className="pw-toggle"
+                                disabled={isBusyAdminAuth}
                                 onClick={() => setShowPassword((prev) => !prev)}
                                 aria-label={showPassword ? "Hide password" : "Show password"}
                                 aria-pressed={showPassword}
@@ -456,8 +535,8 @@ export default function AuthModal({
                             </button>
                         </div>
                         {err ? <p className="err">{err}</p> : null}
-                        <button type="submit" className="btn s full" disabled={submitting}>
-                            {submitLabel}
+                        <button type="submit" className="btn s full" disabled={submitting || redirecting}>
+                            {renderSubmitContent()}
                         </button>
                     </form>
                 )}

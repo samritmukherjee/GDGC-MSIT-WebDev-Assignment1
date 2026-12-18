@@ -12,6 +12,11 @@ import {
   RefreshCw,
   Users,
 } from "lucide-react";
+import {
+  notifyAdminRequestEnd,
+  notifyAdminRequestStart,
+  notifyAdminSessionExpired,
+} from "@/components/admin/AdminSessionGuard";
 import { ADMIN_DOMAIN_PALETTE, getDomainColor, getDomainTint } from "@/data/admin";
 import { BRANCH_OPTIONS } from "@/lib/validation";
 import type { AdminStatsSummary } from "@/types/admin";
@@ -66,6 +71,7 @@ export default function AdminDashboardPage()
          {
             setLoading(true);
             setError("");
+            notifyAdminRequestStart();
 
             try
              {
@@ -77,6 +83,12 @@ export default function AdminDashboardPage()
 
                 if (cancelled)
                  {
+                    return;
+                 }
+
+                if (response.status === 401)
+                 {
+                    notifyAdminSessionExpired();
                     return;
                  }
 
@@ -99,6 +111,7 @@ export default function AdminDashboardPage()
              }
             finally
              {
+                notifyAdminRequestEnd();
                 if (!cancelled)
                  {
                     setLoading(false);

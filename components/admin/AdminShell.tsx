@@ -12,6 +12,9 @@ import {
   UserCheck,
   Users,
 } from "lucide-react";
+import AdminSessionGuard, {
+  broadcastAdminLogout,
+} from "@/components/admin/AdminSessionGuard";
 import { GdgcChevrons, Logo } from "@/components/layout/BrandLogo";
 import ThemeToggle from "@/components/ui/ThemeToggle";
 import { getAdminNavGroups } from "@/data/admin";
@@ -20,6 +23,7 @@ import type { AdminNavIcon } from "@/types/admin";
 interface AdminShellProps {
   children: ReactNode;
   adminEmail: string;
+  initialRemainingMs: number;
   memberCount?: number;
 }
 
@@ -36,6 +40,7 @@ function NavIcon({ icon }: { icon: AdminNavIcon })
 export default function AdminShell({
   children,
   adminEmail,
+  initialRemainingMs,
   memberCount,
 }: AdminShellProps)
  {
@@ -70,6 +75,7 @@ export default function AdminShell({
          }
 
         setLoggingOut(true);
+        broadcastAdminLogout("manual");
         try
          {
             await fetch("/api/auth/logout", {
@@ -248,6 +254,8 @@ export default function AdminShell({
 
                 <main className="admin-main">{children}</main>
             </div>
+
+            <AdminSessionGuard initialRemainingMs={initialRemainingMs} />
         </div>
     );
  }

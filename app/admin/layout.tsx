@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import AdminShell from "@/components/admin/AdminShell";
-import { getServerSession } from "@/lib/auth";
+import { getAdminSessionStatus } from "@/lib/auth";
 import { getAdminDashboardStats } from "@/lib/members";
 
 export const dynamic = "force-dynamic";
@@ -14,9 +14,14 @@ export const metadata: Metadata = {
 
 export default async function AdminLayout({ children }: { children: ReactNode })
  {
-    const session = await getServerSession();
-    if (!session || session.role !== "admin")
+    const status = await getAdminSessionStatus();
+    if (!status.active)
      {
+        if (status.reason === "inactivity")
+         {
+            redirect("/?auth=admin&reason=inactivity");
+         }
+
         redirect("/");
      }
 
@@ -32,7 +37,11 @@ export default async function AdminLayout({ children }: { children: ReactNode })
      }
 
     return (
-        <AdminShell adminEmail={session.email} memberCount={memberCount}>
+        <AdminShell
+            adminEmail={status.user.email}
+            initialRemainingMs={status.remainingMs}
+            memberCount={memberCount}
+        >
             {children}
         </AdminShell>
     );

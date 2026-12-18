@@ -97,6 +97,10 @@ export type MemberQuote = readonly [quote: string, role: string, cohort: string]
 
 export type FaqItem = readonly [question: string, answer: string];
 
+export type AuthModalTab = "join" | "login" | "admin";
+
 export interface AuthModalState {
   eventName: string;
+  initialTab?: AuthModalTab;
+  notice?: string;
 }

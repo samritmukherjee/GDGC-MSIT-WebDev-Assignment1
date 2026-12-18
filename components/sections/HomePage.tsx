@@ -362,9 +362,24 @@ export default function HomePage()
              });
          }
 
+        const params = new URLSearchParams(window.location.search);
+        const isAdminRedirect = params.get("auth") === "admin";
+        if (isAdminRedirect)
+         {
+            const reason = params.get("reason");
+            setModal({
+                eventName: "",
+                initialTab: "admin",
+                notice: reason === "inactivity"
+                    ? "You have been logged out due to inactivity. Please log in again."
+                    : undefined,
+            });
+            window.history.replaceState(null, "", "/");
+         }
+
         const ctx = gsap.context(() =>
          {
-            if (prefersReduced)
+            if (prefersReduced || isAdminRedirect)
              {
                 gsap.set(".hero .ln>span", { y: 0, yPercent: 0 });
                 gsap.set(".mw", { opacity: 1 });
@@ -1671,6 +1686,8 @@ export default function HomePage()
 
             {modal ? (
                 <AuthModal
+                    initialTab={modal.initialTab}
+                    initialNotice={modal.notice}
                     eventName={modal.eventName}
                     onClose={() => setModal(null)}
                 />

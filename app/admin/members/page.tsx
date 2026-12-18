@@ -14,6 +14,11 @@ import {
   X,
 } from "lucide-react";
 import {
+  notifyAdminRequestEnd,
+  notifyAdminRequestStart,
+  notifyAdminSessionExpired,
+} from "@/components/admin/AdminSessionGuard";
+import {
   ADMIN_DOMAIN_PALETTE,
   MEMBER_TABLE_COLUMNS,
   getDomainTint,
@@ -63,6 +68,7 @@ export default function AdminMembersPage()
          {
             setLoading(true);
             setError("");
+            notifyAdminRequestStart();
 
             try
              {
@@ -77,6 +83,12 @@ export default function AdminMembersPage()
 
                 if (cancelled)
                  {
+                    return;
+                 }
+
+                if (response.status === 401)
+                 {
+                    notifyAdminSessionExpired();
                     return;
                  }
 
@@ -99,6 +111,7 @@ export default function AdminMembersPage()
              }
             finally
              {
+                notifyAdminRequestEnd();
                 if (!cancelled)
                  {
                     setLoading(false);
