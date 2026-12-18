@@ -30,7 +30,13 @@ export async function POST(request: Request)
             return NextResponse.json({ error: result.error }, { status: result.status });
          }
 
-        return await issueSessionResponse(result.user, { user: result.user }, 200);
+        const response = await issueSessionResponse(result.user, { user: result.user }, 200);
+        console.info("[admin-login] session stage", {
+            sessionCreated: true,
+            cookieSet: true,
+        });
+
+        return response;
      }
     catch (err)
      {

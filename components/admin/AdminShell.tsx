@@ -111,10 +111,12 @@ export default function AdminShell({
                         aria-label="GDGC MSIT Admin Dashboard"
                     >
                         <div className="admin-brand-emblem">
-                            <GdgcChevrons size={22} outline={false} />
+                            <GdgcChevrons size={26} outline className="gdgc-mark" />
                         </div>
                         <div className="admin-side-brand-text">
-                            <strong>GDGC MSIT</strong>
+                            <strong>
+                                GDGC <i>MSIT</i>
+                            </strong>
                             <span>Meghnad Saha Institute</span>
                         </div>
                     </Link>

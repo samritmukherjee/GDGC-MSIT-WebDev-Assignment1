@@ -9,12 +9,11 @@ import {
   Clock,
   GitBranch,
   GraduationCap,
-  LogIn,
   RefreshCw,
   Users,
 } from "lucide-react";
-import AuthModal from "@/components/ui/AuthModal";
 import { ADMIN_DOMAIN_PALETTE, getDomainColor, getDomainTint } from "@/data/admin";
+import { BRANCH_OPTIONS } from "@/lib/validation";
 import type { AdminStatsSummary } from "@/types/admin";
 
 type StatTone = "primary" | "success" | "warning" | "info";
@@ -54,7 +53,6 @@ function AdminStatCard({
 
 export default function AdminDashboardPage()
  {
-    const [memberAuthOpen, setMemberAuthOpen] = useState(false);
     const [stats, setStats] = useState<AdminStatsSummary | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
@@ -118,7 +116,7 @@ export default function AdminDashboardPage()
 
     const totalMembers = stats?.totalMembers ?? 0;
     const firstYearCount = stats?.firstYearCount ?? 0;
-    const activeDomains = stats?.activeDomains ?? ADMIN_DOMAIN_PALETTE.length;
+    const activeDomains = stats?.activeDomains ?? 0;
     const branchCount = stats?.branchCount ?? 0;
     const firstYearShare = totalMembers > 0
         ? Math.round((firstYearCount / totalMembers) * 100)
@@ -126,6 +124,10 @@ export default function AdminDashboardPage()
 
     const domainCounts = stats?.domainCounts ?? [];
     const maxDomainCount = Math.max(1, ...domainCounts.map((entry) => entry.count));
+    const topDomain = domainCounts.reduce(
+        (best, entry) => (entry.count > best.count ? entry : best),
+        { label: "", count: 0 }
+    );
     const branchCounts = stats?.branchCounts ?? [];
     const maxBranchCount = Math.max(1, ...branchCounts.map((entry) => entry.count));
     const yearCounts = stats?.yearCounts ?? [];
@@ -146,15 +148,6 @@ export default function AdminDashboardPage()
                     <h1>GDGC MSIT — Admin Dashboard</h1>
                     <p className="asub">Live Member Management &amp; Registration Overview</p>
                 </div>
-
-                <button
-                    type="button"
-                    className="btn s admin-login-trigger"
-                    onClick={() => setMemberAuthOpen(true)}
-                >
-                    <LogIn size={16} strokeWidth={2} aria-hidden="true" />
-                    <span>Members Login</span>
-                </button>
             </div>
 
             {error ? (
@@ -196,10 +189,14 @@ export default function AdminDashboardPage()
                             icon={<GraduationCap size={17} strokeWidth={2} aria-hidden="true" />}
                         />
                         <AdminStatCard
-                            title="Active Domains"
+                            title="Domains With Members"
                             value={activeDomains}
-                            badge={`Peak ${Math.max(0, ...domainCounts.map((entry) => entry.count))}`}
-                            subtext={`Across ${ADMIN_DOMAIN_PALETTE.length} chapter tracks`}
+                            badge={`of ${ADMIN_DOMAIN_PALETTE.length} tracks`}
+                            subtext={
+                                topDomain.count > 0
+                                    ? `Top: ${topDomain.label} (${topDomain.count})`
+                                    : `Across ${ADMIN_DOMAIN_PALETTE.length} chapter tracks`
+                            }
                             tone="warning"
                             icon={<BarChart3 size={17} strokeWidth={2} aria-hidden="true" />}
                         />
@@ -207,7 +204,11 @@ export default function AdminDashboardPage()
                             title="Campus Branches"
                             value={branchCount}
                             badge={activeBranchesText}
-                            subtext="Engineering departments represented"
+                            subtext={
+                                branchCount > 0
+                                    ? `${branchCount} of ${BRANCH_OPTIONS.length} departments represented`
+                                    : `0 of ${BRANCH_OPTIONS.length} departments represented`
+                            }
                             tone="info"
                             icon={<GitBranch size={17} strokeWidth={2} aria-hidden="true" />}
                         />
@@ -361,13 +362,6 @@ export default function AdminDashboardPage()
                     </div>
                 </>
             )}
-
-            {memberAuthOpen ? (
-                <AuthModal
-                    initialTab="login"
-                    onClose={() => setMemberAuthOpen(false)}
-                />
-            ) : null}
         </div>
     );
  }

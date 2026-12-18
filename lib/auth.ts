@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import bcrypt from "bcryptjs";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
-import { getDatabase } from "@/lib/mongodb";
+import { getDatabase, stripSurroundingQuotes } from "@/lib/mongodb";
 import type { AuthenticatedUser, UserRole } from "@/types/admin";
 
 export const SESSION_COOKIE_NAME = "gdgc_session";
@@ -27,9 +27,23 @@ interface SessionDocument {
   expiresAt: Date;
 }
 
+const BCRYPT_HASH_PATTERN = /^\$2[aby]\$\d{2}\$.{53}$/;
+
+function normalizeBcryptHash(raw: string | undefined): {
+  hash: string;
+  hadEscapedDollars: boolean;
+}
+ {
+    const unquoted = stripSurroundingQuotes(raw);
+    const hadEscapedDollars = unquoted.includes("\\$");
+    const hash = unquoted.replace(/\\\$/g, "$").trim();
+
+    return { hash, hadEscapedDollars };
+ }
+
 function getAuthSecret(): string
  {
-    const secret = process.env.AUTH_SECRET?.trim();
+    const secret = stripSurroundingQuotes(process.env.AUTH_SECRET);
     if (!secret || secret.length < 16)
      {
         throw new Error("AUTH_SECRET environment variable must be at least 16 characters.");
@@ -178,17 +192,26 @@ export function clearSessionCookie(response: NextResponse): void
 
 export async function getServerSession(): Promise<AuthenticatedUser | null>
  {
+    let hasCookie = false;
+    let signatureValid = false;
+
     try
      {
         const token = cookies().get(SESSION_COOKIE_NAME)?.value;
+        hasCookie = Boolean(token);
         if (!token)
          {
             return null;
          }
 
         const payload = verifyTokenSignature(token);
+        signatureValid = Boolean(payload);
         if (!payload)
          {
+            console.warn("[session] signature check failed", {
+                hasCookie: true,
+                signatureValid: false,
+            });
             return null;
          }
 
@@ -200,6 +223,11 @@ export async function getServerSession(): Promise<AuthenticatedUser | null>
 
         if (!active)
          {
+            console.warn("[session] database lookup missed", {
+                hasCookie: true,
+                signatureValid: true,
+                sessionRecordFound: false,
+            });
             return null;
          }
 
@@ -210,8 +238,13 @@ export async function getServerSession(): Promise<AuthenticatedUser | null>
             role: active.role,
         };
      }
-    catch
+    catch (err)
      {
+        console.error("[session] verification error", {
+            hasCookie,
+            signatureValid,
+            message: err instanceof Error ? err.message : "Unknown session error",
+        });
         return null;
      }
  }
@@ -245,11 +278,19 @@ export async function verifyAdminCredentials(
   password: string
 ): Promise<{ ok: true; user: AuthenticatedUser } | { ok: false; status: number; error: string }>
  {
-    const configuredEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
-    const configuredHash = process.env.ADMIN_PASSWORD_HASH?.trim();
+    const configuredEmail = stripSurroundingQuotes(process.env.ADMIN_EMAIL).toLowerCase();
+    const { hash: configuredHash, hadEscapedDollars } = normalizeBcryptHash(
+        process.env.ADMIN_PASSWORD_HASH
+    );
+    const envPresent = Boolean(configuredEmail && configuredHash);
 
-    if (!configuredEmail || !configuredHash)
+    if (!envPresent)
      {
+        console.warn("[admin-login] config check", {
+            envPresent: false,
+            hasAdminEmail: Boolean(configuredEmail),
+            hasAdminPasswordHash: Boolean(configuredHash),
+        });
         return {
             ok: false,
             status: 500,
@@ -257,10 +298,35 @@ export async function verifyAdminCredentials(
         };
      }
 
-    const emailMatches = email === configuredEmail;
-    const passwordMatches = await verifyPassword(password, configuredHash);
+    const hashFormatValid = BCRYPT_HASH_PATTERN.test(configuredHash);
+    if (!hashFormatValid)
+     {
+        console.error("[admin-login] hash format check failed", {
+            envPresent: true,
+            hashFormatValid: false,
+            hadEscapedDollars,
+        });
+        return {
+            ok: false,
+            status: 500,
+            error: "Administrator authentication configuration is invalid.",
+        };
+     }
 
-    if (!emailMatches || !passwordMatches)
+    const emailMatched = email.trim().toLowerCase() === configuredEmail;
+    const passwordMatched = emailMatched
+        ? await verifyPassword(password, configuredHash)
+        : false;
+
+    console.info("[admin-login] verification stage", {
+        envPresent: true,
+        hashFormatValid: true,
+        hadEscapedDollars,
+        emailMatched,
+        passwordMatched,
+    });
+
+    if (!emailMatched || !passwordMatched)
      {
         return {
             ok: false,

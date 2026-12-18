@@ -258,12 +258,13 @@ export async function getAdminDashboardStats(): Promise<AdminStatsSummary>
         count: yearMap.get(year) ?? 0,
     }));
 
+    const representedDomains = domainCounts.filter((entry) => entry.count > 0).length;
     const representedBranches = branchCounts.filter((entry) => entry.count > 0).length;
 
     return {
         totalMembers,
         firstYearCount,
-        activeDomains: ADMIN_DOMAIN_PALETTE.length,
+        activeDomains: representedDomains,
         branchCount: representedBranches,
         domainCounts,
         branchCounts,

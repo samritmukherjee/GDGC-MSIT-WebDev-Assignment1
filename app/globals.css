@@ -3129,6 +3129,37 @@ h1 .it {
   border-color: transparent;
 }
 
+.pw-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.pw-field input {
+  padding-right: 2.9rem;
+}
+
+.pw-toggle {
+  position: absolute;
+  right: 0.45rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  color: var(--mut);
+  background: transparent;
+  cursor: pointer;
+  transition: color 0.18s ease, background 0.18s ease;
+}
+
+.pw-toggle:hover {
+  color: var(--ink);
+  background: var(--b50);
+}
+
 .two {
   display: grid;
   grid-template-columns: 1.4fr 1fr;
@@ -3547,14 +3578,6 @@ h1 .it {
   color: var(--mut);
   margin-bottom: 0;
   font-size: 0.94rem;
-}
-
-.admin-login-trigger {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.48rem;
-  white-space: nowrap;
-  flex-shrink: 0;
 }
 
 .admin-count-pill {
@@ -4387,11 +4410,6 @@ h1 .it {
   .admin-count-pill {
     padding: 0.32rem 0.66rem;
     font-size: 0.74rem;
-  }
-  .admin-login-trigger {
-    min-height: 38px;
-    padding: 0.44rem 0.88rem;
-    font-size: 0.84rem;
   }
   .acards {
     grid-template-columns: repeat(2, minmax(0, 1fr));

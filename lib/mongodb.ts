@@ -19,9 +19,23 @@ async function ensureIndexes(db: Db): Promise<void>
     ]);
  }
 
+export function stripSurroundingQuotes(raw: string | undefined): string
+ {
+    const trimmed = (raw ?? "").trim();
+    if (
+        (trimmed.startsWith("\"") && trimmed.endsWith("\"")) ||
+        (trimmed.startsWith("'") && trimmed.endsWith("'"))
+    )
+     {
+        return trimmed.slice(1, -1).trim();
+     }
+
+    return trimmed;
+ }
+
 export async function getDatabase(): Promise<Db>
  {
-    const uri = process.env.MONGODB_URI?.trim();
+    const uri = stripSurroundingQuotes(process.env.MONGODB_URI);
     if (!uri)
      {
         throw new Error("MONGODB_URI environment variable is not configured.");
@@ -36,12 +50,15 @@ export async function getDatabase(): Promise<Db>
         globalForMongo._gdgcMongoClientPromise = client.connect().catch((err) =>
          {
             globalForMongo._gdgcMongoClientPromise = undefined;
+            console.error("[mongodb] connection stage failed", {
+                message: err instanceof Error ? err.message : "Unknown MongoDB error",
+            });
             throw err;
          });
      }
 
     const client = await globalForMongo._gdgcMongoClientPromise;
-    const dbName = process.env.MONGODB_DB_NAME?.trim() || "gdgc_msit";
+    const dbName = stripSurroundingQuotes(process.env.MONGODB_DB_NAME) || "gdgc_msit";
     const db = client.db(dbName);
 
     if (!globalForMongo._gdgcIndexesPromise)

@@ -1557,14 +1557,47 @@ export default function HomePage()
                     </div>
                     <div>
                         <h4>Follow</h4>
-                        <a href="https://www.linkedin.com/" target="_blank" rel="noreferrer">
+                        <a
+                            href="https://gdg.community.dev/gdg-on-campus-meghnad-saha-institute-of-technology-kolkata-india/"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            GDG Chapter ↗
+                        </a>
+                        <a
+                            href="https://www.linkedin.com/company/google-developer-group-on-campus-msit/"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
                             LinkedIn ↗
                         </a>
-                        <a href="https://www.instagram.com/" target="_blank" rel="noreferrer">
+                        <a
+                            href="https://www.instagram.com/gdgc_msit/"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
                             Instagram ↗
                         </a>
-                        <a href="https://github.com/" target="_blank" rel="noreferrer">
-                            GitHub ↗
+                        <a
+                            href="https://x.com/gdg_msit"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            X (Twitter) ↗
+                        </a>
+                        <a
+                            href="https://www.facebook.com/GDSCMSITKol"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            Facebook ↗
+                        </a>
+                        <a
+                            href="https://medium.com/@gdgcmsit"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            Medium ↗
                         </a>
                     </div>
                     <div>

@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { Eye, EyeOff } from "lucide-react";
 import { DOMAINS } from "@/data/chapter";
 import { BRANCH_OPTIONS, YEAR_OPTIONS } from "@/lib/validation";
 import type { AuthenticatedUser } from "@/types/admin";
@@ -31,6 +32,7 @@ export default function AuthModal({
     const [msg, setMsg] = useState("");
     const [err, setErr] = useState("");
     const [submitting, setSubmitting] = useState(false);
+    const [showPassword, setShowPassword] = useState(false);
     const [sessionUser, setSessionUser] = useState<AuthenticatedUser | null>(null);
 
     useEffect(() =>
@@ -81,6 +83,7 @@ export default function AuthModal({
         setTab(next);
         setMsg("");
         setErr("");
+        setShowPassword(false);
      }
 
     async function handleJoin(event: FormEvent<HTMLFormElement>)
@@ -395,14 +398,29 @@ export default function AuthModal({
                                 </option>
                             ))}
                         </select>
-                        <input
-                            name="pw"
-                            type="password"
-                            placeholder="Create password (6+ characters)"
-                            minLength={6}
-                            maxLength={128}
-                            required
-                        />
+                        <div className="pw-field">
+                            <input
+                                name="pw"
+                                type={showPassword ? "text" : "password"}
+                                placeholder="Create password (6+ characters)"
+                                minLength={6}
+                                maxLength={128}
+                                required
+                            />
+                            <button
+                                type="button"
+                                className="pw-toggle"
+                                onClick={() => setShowPassword((prev) => !prev)}
+                                aria-label={showPassword ? "Hide password" : "Show password"}
+                                aria-pressed={showPassword}
+                            >
+                                {showPassword ? (
+                                    <EyeOff size={17} strokeWidth={1.9} aria-hidden="true" />
+                                ) : (
+                                    <Eye size={17} strokeWidth={1.9} aria-hidden="true" />
+                                )}
+                            </button>
+                        </div>
                         {err ? <p className="err">{err}</p> : null}
                         <button type="submit" className="btn s full" disabled={submitting}>
                             {submitting ? "Creating account…" : "Create my account"}
@@ -416,12 +434,27 @@ export default function AuthModal({
                             placeholder={tab === "admin" ? "Admin email" : "College email"}
                             required
                         />
-                        <input
-                            name="password"
-                            type="password"
-                            placeholder="Password"
-                            required
-                        />
+                        <div className="pw-field">
+                            <input
+                                name="password"
+                                type={showPassword ? "text" : "password"}
+                                placeholder="Password"
+                                required
+                            />
+                            <button
+                                type="button"
+                                className="pw-toggle"
+                                onClick={() => setShowPassword((prev) => !prev)}
+                                aria-label={showPassword ? "Hide password" : "Show password"}
+                                aria-pressed={showPassword}
+                            >
+                                {showPassword ? (
+                                    <EyeOff size={17} strokeWidth={1.9} aria-hidden="true" />
+                                ) : (
+                                    <Eye size={17} strokeWidth={1.9} aria-hidden="true" />
+                                )}
+                            </button>
+                        </div>
                         {err ? <p className="err">{err}</p> : null}
                         <button type="submit" className="btn s full" disabled={submitting}>
                             {submitLabel}
