@@ -1,0 +1,434 @@
+"use client";
+
+import { useEffect, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import { DOMAINS } from "@/data/chapter";
+import { BRANCH_OPTIONS, YEAR_OPTIONS } from "@/lib/validation";
+import type { AuthenticatedUser } from "@/types/admin";
+
+type AuthTab = "join" | "login" | "admin";
+
+interface AuthModalProps {
+  initialTab?: AuthTab;
+  eventName?: string;
+  onClose: () => void;
+}
+
+const MODAL_TABS: readonly (readonly [AuthTab, string])[] = [
+  ["join", "Join"],
+  ["login", "Member login"],
+  ["admin", "Admin"],
+];
+
+export default function AuthModal({
+  initialTab = "join",
+  eventName = "",
+  onClose,
+}: AuthModalProps)
+ {
+    const router = useRouter();
+    const [tab, setTab] = useState<AuthTab>(initialTab);
+    const [msg, setMsg] = useState("");
+    const [err, setErr] = useState("");
+    const [submitting, setSubmitting] = useState(false);
+    const [sessionUser, setSessionUser] = useState<AuthenticatedUser | null>(null);
+
+    useEffect(() =>
+     {
+        function onKey(event: KeyboardEvent)
+         {
+            if (event.key === "Escape")
+             {
+                onClose();
+             }
+         }
+
+        window.addEventListener("keydown", onKey);
+        document.body.style.overflow = "hidden";
+
+        return () =>
+         {
+            window.removeEventListener("keydown", onKey);
+            document.body.style.overflow = "";
+         };
+     }, [onClose]);
+
+    useEffect(() =>
+     {
+        let active = true;
+
+        fetch("/api/auth/me", { credentials: "same-origin" })
+            .then((res) => (res.ok ? res.json() : null))
+            .then((data: { authenticated?: boolean; user?: AuthenticatedUser | null } | null) =>
+             {
+                if (active && data?.authenticated && data.user)
+                 {
+                    setSessionUser(data.user);
+                 }
+             })
+            .catch(() =>
+             {
+             });
+
+        return () =>
+         {
+            active = false;
+         };
+     }, []);
+
+    function switchTab(next: AuthTab)
+     {
+        setTab(next);
+        setMsg("");
+        setErr("");
+     }
+
+    async function handleJoin(event: FormEvent<HTMLFormElement>)
+     {
+        event.preventDefault();
+        if (submitting)
+         {
+            return;
+         }
+
+        setErr("");
+        setMsg("");
+        setSubmitting(true);
+
+        const formData = new FormData(event.currentTarget);
+        const payload = {
+            name: String(formData.get("name") || "").trim(),
+            email: String(formData.get("email") || "").trim(),
+            enroll: String(formData.get("enroll") || "").trim(),
+            year: String(formData.get("year") || ""),
+            branch: String(formData.get("branch") || ""),
+            domain: String(formData.get("domain") || ""),
+            password: String(formData.get("pw") || ""),
+        };
+
+        try
+         {
+            const response = await fetch("/api/auth/register", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                credentials: "same-origin",
+                body: JSON.stringify(payload),
+            });
+            const data = (await response.json()) as {
+                error?: string;
+                user?: AuthenticatedUser;
+            };
+
+            if (!response.ok || !data.user)
+             {
+                setErr(data.error || "Unable to complete registration. Please check your entries.");
+                return;
+             }
+
+            setSessionUser(data.user);
+            const first = data.user.name.split(" ")[0] || "there";
+            const extra = eventName ? ` Your seat for ${eventName} is noted.` : "";
+            setMsg(`Welcome aboard, ${first}.${extra} Your chapter profile (${data.user.email}) is now active.`);
+         }
+        catch
+         {
+            setErr("Network error while creating your account. Please try again.");
+         }
+        finally
+         {
+            setSubmitting(false);
+         }
+     }
+
+    async function handleMemberLogin(event: FormEvent<HTMLFormElement>)
+     {
+        event.preventDefault();
+        if (submitting)
+         {
+            return;
+         }
+
+        setErr("");
+        setMsg("");
+        setSubmitting(true);
+
+        const formData = new FormData(event.currentTarget);
+        const payload = {
+            email: String(formData.get("email") || "").trim(),
+            password: String(formData.get("password") || ""),
+        };
+
+        try
+         {
+            const response = await fetch("/api/auth/login", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                credentials: "same-origin",
+                body: JSON.stringify(payload),
+            });
+            const data = (await response.json()) as {
+                error?: string;
+                user?: AuthenticatedUser;
+            };
+
+            if (!response.ok || !data.user)
+             {
+                setErr(data.error || "Invalid college email or password.");
+                return;
+             }
+
+            setSessionUser(data.user);
+            setMsg(`Welcome back, ${data.user.name}. You are signed in as a GDGC MSIT member.`);
+         }
+        catch
+         {
+            setErr("Network error while signing in. Please try again.");
+         }
+        finally
+         {
+            setSubmitting(false);
+         }
+     }
+
+    async function handleAdminLogin(event: FormEvent<HTMLFormElement>)
+     {
+        event.preventDefault();
+        if (submitting)
+         {
+            return;
+         }
+
+        setErr("");
+        setMsg("");
+        setSubmitting(true);
+
+        const formData = new FormData(event.currentTarget);
+        const payload = {
+            email: String(formData.get("email") || "").trim(),
+            password: String(formData.get("password") || ""),
+        };
+
+        try
+         {
+            const response = await fetch("/api/auth/admin-login", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                credentials: "same-origin",
+                body: JSON.stringify(payload),
+            });
+            const data = (await response.json()) as {
+                error?: string;
+                user?: AuthenticatedUser;
+            };
+
+            if (!response.ok || !data.user)
+             {
+                setErr(data.error || "Invalid administrator credentials.");
+                return;
+             }
+
+            onClose();
+            router.push("/admin");
+            router.refresh();
+         }
+        catch
+         {
+            setErr("Network error while signing in. Please try again.");
+         }
+        finally
+         {
+            setSubmitting(false);
+         }
+     }
+
+    async function handleLogout()
+     {
+        if (submitting)
+         {
+            return;
+         }
+
+        setSubmitting(true);
+        setErr("");
+
+        try
+         {
+            await fetch("/api/auth/logout", {
+                method: "POST",
+                credentials: "same-origin",
+            });
+            setSessionUser(null);
+            setMsg("");
+            router.refresh();
+         }
+        catch
+         {
+            setErr("Unable to sign out cleanly. Please try again.");
+         }
+        finally
+         {
+            setSubmitting(false);
+         }
+     }
+
+    let heading = "Admin access.";
+    if (tab === "join")
+     {
+        heading = eventName ? "Save your seat." : "Join the chapter.";
+     }
+    else if (tab === "login")
+     {
+        heading = "Welcome back.";
+     }
+
+    const showActiveMemberCard = Boolean(
+        sessionUser &&
+        sessionUser.role === "member" &&
+        (tab === "login" || tab === "join") &&
+        !msg
+    );
+
+    const submitLabel = submitting
+        ? "Verifying…"
+        : tab === "admin"
+            ? "Open dashboard"
+            : "Log in";
+
+    return (
+        <div className="overlay" onClick={onClose}>
+            <div
+                className="modal"
+                data-lenis-prevent
+                role="dialog"
+                aria-modal="true"
+                onClick={(event) => event.stopPropagation()}
+            >
+                <button type="button" className="mx" onClick={onClose} aria-label="Close">
+                    ×
+                </button>
+                <h3>{heading}</h3>
+                <div className="tabs">
+                    {MODAL_TABS.map(([key, label]) => (
+                        <button
+                            key={key}
+                            type="button"
+                            className={tab === key ? "on" : ""}
+                            onClick={() => switchTab(key)}
+                        >
+                            {label}
+                        </button>
+                    ))}
+                </div>
+
+                {msg ? (
+                    <div className="modal-state">
+                        <p className="ok">{msg}</p>
+                        {sessionUser ? (
+                            <div className="modal-session-actions">
+                                <button
+                                    type="button"
+                                    className="admin-reset-btn"
+                                    onClick={handleLogout}
+                                    disabled={submitting}
+                                >
+                                    Log out
+                                </button>
+                            </div>
+                        ) : null}
+                    </div>
+                ) : showActiveMemberCard && sessionUser ? (
+                    <div className="modal-state">
+                        <p className="ok">
+                            Signed in as {sessionUser.name} ({sessionUser.email}).
+                        </p>
+                        <div className="modal-session-actions">
+                            <button
+                                type="button"
+                                className="btn s full"
+                                onClick={handleLogout}
+                                disabled={submitting}
+                            >
+                                {submitting ? "Signing out…" : "Log out"}
+                            </button>
+                        </div>
+                    </div>
+                ) : tab === "join" ? (
+                    <form onSubmit={handleJoin}>
+                        <input name="name" placeholder="Full name" required maxLength={80} />
+                        <input name="email" type="email" placeholder="College email" required />
+                        <input
+                            name="enroll"
+                            placeholder="Enrollment no. (e.g. MSIT2401)"
+                            required
+                            minLength={4}
+                            maxLength={24}
+                        />
+                        <div className="two">
+                            <select name="year" defaultValue="" required aria-label="Academic year">
+                                <option value="" disabled>
+                                    Year
+                                </option>
+                                {YEAR_OPTIONS.map((year) => (
+                                    <option key={year} value={year}>
+                                        {year} Year
+                                    </option>
+                                ))}
+                            </select>
+                            <select name="branch" defaultValue="" required aria-label="Branch">
+                                <option value="" disabled>
+                                    Branch
+                                </option>
+                                {BRANCH_OPTIONS.map((branch) => (
+                                    <option key={branch} value={branch}>
+                                        {branch}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+                        <select name="domain" defaultValue="" required aria-label="Preferred domain">
+                            <option value="" disabled>
+                                Preferred domain
+                            </option>
+                            {DOMAINS.map((domain) => (
+                                <option key={domain.t} value={domain.t}>
+                                    {domain.t}
+                                </option>
+                            ))}
+                        </select>
+                        <input
+                            name="pw"
+                            type="password"
+                            placeholder="Create password (6+ characters)"
+                            minLength={6}
+                            maxLength={128}
+                            required
+                        />
+                        {err ? <p className="err">{err}</p> : null}
+                        <button type="submit" className="btn s full" disabled={submitting}>
+                            {submitting ? "Creating account…" : "Create my account"}
+                        </button>
+                    </form>
+                ) : (
+                    <form onSubmit={tab === "login" ? handleMemberLogin : handleAdminLogin}>
+                        <input
+                            name="email"
+                            type="email"
+                            placeholder={tab === "admin" ? "Admin email" : "College email"}
+                            required
+                        />
+                        <input
+                            name="password"
+                            type="password"
+                            placeholder="Password"
+                            required
+                        />
+                        {err ? <p className="err">{err}</p> : null}
+                        <button type="submit" className="btn s full" disabled={submitting}>
+                            {submitLabel}
+                        </button>
+                    </form>
+                )}
+            </div>
+        </div>
+    );
+ }

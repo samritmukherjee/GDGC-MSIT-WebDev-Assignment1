@@ -1,0 +1,42 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Next.js build output & caches
+.next/
+out/
+build/
+dist/
+next-env.d.ts
+*.tsbuildinfo
+
+# Local environment files
+.env
+.env*.local
+
+# IDE / Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS / Sync junk
+.DS_Store
+Thumbs.db
+desktop.ini
+*.tmp
+
+# Logs & debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+# Local audit & scratch outputs
+gitignored/
+
+# Local UI reference archive
+SubhoDesk-main.zip
+
+# Vercel
+.vercel/
